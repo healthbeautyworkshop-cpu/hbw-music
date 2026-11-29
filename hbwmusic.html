@@ -1,0 +1,1862 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#44664A" />
+  <title>Health Beauty Workshop | 運動與身心課程音樂播放器</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans TC & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+  <!-- FontAwesome for crisp studio icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', '"Inter"', 'sans-serif'],
+            mono: ['"Inter"', 'monospace']
+          },
+          colors: {
+            sage: {
+              50: '#F4F7F4',
+              100: '#E3EBE4',
+              200: '#C7D8C9',
+              300: '#A1BEA5',
+              400: '#789E7E',
+              500: '#58815F',
+              600: '#44664A',
+              700: '#37523C',
+              800: '#2E4332',
+              900: '#26372A',
+            },
+            cream: {
+              50: '#FDFCFA',
+              100: '#F9F6F0',
+              200: '#F1ECE1',
+              300: '#E5DDD0',
+            },
+            'slateStudio': '#1E293B'
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom scrollbar for clean studio look */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F9F6F0;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #C7D8C9;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #789E7E;
+    }
+
+    /* Custom Range Input Styling for large touch targets */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 8px;
+      border-radius: 9999px;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 20px;
+      width: 20px;
+      border-radius: 50%;
+      background: #44664A;
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.25);
+      margin-top: -6px;
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    /* Soundwave animation for currently playing track */
+    @keyframes eqBar {
+      0%, 100% { height: 4px; }
+      50% { height: 16px; }
+    }
+    .eq-bar-1 { animation: eqBar 0.8s ease-in-out infinite; }
+    .eq-bar-2 { animation: eqBar 0.6s ease-in-out infinite 0.2s; }
+    .eq-bar-3 { animation: eqBar 0.9s ease-in-out infinite 0.4s; }
+  </style>
+</head>
+<body class="bg-cream-100 text-slate-800 antialiased min-h-screen flex flex-col selection:bg-sage-200 selection:text-sage-900">
+
+  <!-- Top Header / Studio Branding -->
+  <header class="bg-white border-b border-cream-300 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-sage-600 text-white flex items-center justify-center shadow-md shrink-0">
+          <i class="fa-solid fa-spa text-lg sm:text-xl"></i>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-xl font-bold text-slate-900 tracking-tight leading-tight">
+            Health Beauty Workshop
+          </h1>
+          <p class="text-xs sm:text-sm text-sage-700 font-medium">
+            普拉提與身心運動・離線永久儲存音樂播放器
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Offline Storage Status Pill -->
+        <div id="storageStatusBadge" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-semibold">
+          <i class="fa-solid fa-database text-emerald-600"></i>
+          <span>本機離線資料庫已啟用</span>
+        </div>
+
+        <!-- Quick Guide Modal Button -->
+        <button id="btnOpenHelp" class="px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl bg-sage-50 hover:bg-sage-100 text-sage-800 border border-sage-200 text-xs sm:text-sm font-medium transition flex items-center gap-2 shadow-xs">
+          <i class="fa-solid fa-mobile-screen-button text-sage-600"></i>
+          <span class="hidden sm:inline">手機與離線使用教學</span>
+          <span class="sm:hidden">手機教學</span>
+        </button>
+
+        <!-- Reset Demo Data Button -->
+        <button id="btnResetDemo" title="還原預設示範清單" class="p-2.5 sm:px-3.5 sm:py-2.5 rounded-xl bg-cream-100 hover:bg-cream-200 text-slate-600 border border-cream-300 text-xs sm:text-sm font-medium transition flex items-center gap-1.5">
+          <i class="fa-solid fa-rotate-left"></i>
+          <span class="hidden md:inline">重設示範</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 pb-44 sm:pb-40">
+    
+    <!-- Helpful Studio Note Banner -->
+    <div class="mb-6 bg-white border border-sage-200 rounded-2xl p-4 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+      <div class="flex items-start gap-3">
+        <div class="w-8 h-8 rounded-xl bg-sage-100 text-sage-700 flex items-center justify-center shrink-0 mt-0.5">
+          <i class="fa-solid fa-hard-drive text-sm"></i>
+        </div>
+        <div class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+          <span class="font-bold text-slate-800">手機與離線永久儲存已升級：</span>
+          現在只要將您的音樂加入清單，系統會將音檔<span class="text-sage-700 font-semibold">直接永久寫入該裝置的離線資料庫（IndexedDB）</span>！即使重新整理網頁、關閉瀏覽器，或上課場地沒有 Wi-Fi / 流動數據（飛行模式），已存入的歌曲依然能直接無縫連續播放。
+        </div>
+      </div>
+    </div>
+
+    <!-- Two-Column Responsive Layout -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      
+      <!-- Left Sidebar: Playlist Folders (播放清單資料夾) -->
+      <section class="lg:col-span-4 bg-white rounded-3xl border border-cream-300 shadow-sm overflow-hidden">
+        <div class="p-4 sm:p-5 bg-sage-50/70 border-b border-cream-300 flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <i class="fa-solid fa-folder-open text-sage-600 text-lg"></i>
+            <h2 class="font-bold text-slate-800 text-base sm:text-lg">課程播放清單</h2>
+          </div>
+          <button id="btnNewPlaylist" class="px-3.5 py-2 rounded-xl bg-sage-600 hover:bg-sage-700 active:scale-95 text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-1.5">
+            <i class="fa-solid fa-plus"></i>
+            <span>新增清單</span>
+          </button>
+        </div>
+
+        <!-- Playlist List -->
+        <div id="playlistContainer" class="p-3 sm:p-4 space-y-2.5 max-h-[420px] lg:max-h-[600px] overflow-y-auto">
+          <!-- Playlists dynamically injected here -->
+        </div>
+      </section>
+
+      <!-- Right Main Area: Active Playlist Tracks & Upload Zone -->
+      <section class="lg:col-span-8 space-y-5">
+        
+        <!-- Active Playlist Header Card -->
+        <div class="bg-white rounded-3xl border border-cream-300 p-5 sm:p-6 shadow-sm">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="space-y-1.5 flex-1 min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="px-2.5 py-0.5 rounded-full bg-sage-100 text-sage-800 text-xs font-semibold">
+                  目前選擇資料夾
+                </span>
+                <span id="playlistTrackCountBadge" class="px-2.5 py-0.5 rounded-full bg-cream-200 text-slate-700 text-xs font-medium">
+                  0 首曲目
+                </span>
+                <span id="playlistTotalDurationBadge" class="px-3 py-0.5 rounded-full bg-slate-800 text-white text-xs font-bold tracking-wide">
+                  <i class="fa-regular fa-clock mr-1"></i>總時長: 00:00
+                </span>
+              </div>
+
+              <div class="flex items-center gap-2 pt-1">
+                <h2 id="activePlaylistTitle" class="text-xl sm:text-2xl font-bold text-slate-900 truncate">
+                  載入中...
+                </h2>
+                <button id="btnRenamePlaylist" title="重新命名清單" class="p-2 rounded-xl text-slate-400 hover:text-sage-700 hover:bg-sage-50 transition shrink-0">
+                  <i class="fa-solid fa-pen-to-square"></i>
+                </button>
+                <button id="btnDeletePlaylist" title="刪除此播放清單" class="p-2 rounded-xl text-slate-400 hover:text-red-600 hover:bg-red-50 transition shrink-0">
+                  <i class="fa-solid fa-trash-can"></i>
+                </button>
+              </div>
+              <p id="activePlaylistSubtitle" class="text-xs sm:text-sm text-slate-500">
+                可透過上下箭頭調整上課流程順序（熱身 → 核心 → 平衡 → 伸展放鬆）
+              </p>
+            </div>
+
+            <!-- Play All Action Button -->
+            <div class="flex items-center gap-2.5 shrink-0">
+              <button id="btnPlayPlaylistFromStart" class="w-full sm:w-auto px-5 py-3.5 rounded-2xl bg-sage-600 hover:bg-sage-700 active:scale-95 text-white font-bold text-sm sm:text-base shadow-md transition flex items-center justify-center gap-2.5">
+                <i class="fa-solid fa-play"></i>
+                <span>從頭連續播放</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Drag & Drop / File Picker Upload Zone -->
+          <div id="dropZone" class="mt-5 border-2 border-dashed border-sage-300 hover:border-sage-500 bg-sage-50/50 hover:bg-sage-50 rounded-2xl p-4 sm:p-5 text-center transition cursor-pointer group">
+            <input type="file" id="audioFileInput" multiple accept="audio/*,.mp3,.wav,.m4a,.ogg,.aac,.flac" class="hidden" />
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
+              <div class="w-11 h-11 rounded-2xl bg-white text-sage-600 border border-sage-200 flex items-center justify-center shadow-xs group-hover:scale-105 transition">
+                <i class="fa-solid fa-cloud-arrow-up text-lg"></i>
+              </div>
+              <div class="text-center sm:text-left">
+                <p class="text-sm sm:text-base font-bold text-slate-800">
+                  點擊選擇手機/電腦音檔，或拖曳歌曲至此永久存入清單
+                </p>
+                <p class="text-xs text-slate-500 mt-0.5">
+                  支援 iPhone「檔案」、Android 音樂庫、MP3、WAV、M4A（自動離線保存）
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tracklist Table / Cards Card -->
+        <div class="bg-white rounded-3xl border border-cream-300 shadow-sm overflow-hidden">
+          <div class="px-5 py-3.5 bg-cream-50 border-b border-cream-300 flex items-center justify-between text-xs font-bold text-slate-500 uppercase tracking-wider">
+            <div class="flex items-center gap-4">
+              <span class="w-8 text-center">順序</span>
+              <span>曲目名稱與離線狀態</span>
+            </div>
+            <div class="flex items-center gap-6 pr-2">
+              <span class="hidden sm:inline">時長</span>
+              <span>調整順序 / 移除</span>
+            </div>
+          </div>
+
+          <!-- Track Items List -->
+          <div id="trackListContainer" class="divide-y divide-cream-200">
+            <!-- Tracks dynamically injected here -->
+          </div>
+        </div>
+
+      </section>
+    </div>
+  </main>
+
+  <!-- Sticky Bottom Continuous Audio Player Bar -->
+  <footer class="fixed bottom-0 inset-x-0 bg-slate-900 text-white border-t border-slate-700/80 shadow-2xl z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-4">
+      
+      <!-- Top Row: Interactive Progress Bar -->
+      <div class="flex items-center gap-3 mb-2.5">
+        <span id="playerCurrentTime" class="text-xs font-mono text-sage-300 w-11 text-right shrink-0">00:00</span>
+        <div class="relative flex-1 flex items-center">
+          <input type="range" id="progressBar" min="0" max="100" value="0" step="0.1" class="w-full accent-sage-400" />
+        </div>
+        <span id="playerDuration" class="text-xs font-mono text-slate-400 w-11 shrink-0">00:00</span>
+      </div>
+
+      <!-- Bottom Row: Now Playing Info, Main Transport Controls, Loop/Shuffle & Volume -->
+      <div class="flex flex-col md:flex-row items-center justify-between gap-3">
+        
+        <!-- Now Playing Banner -->
+        <div class="flex items-center gap-3 w-full md:w-1/3 min-w-0">
+          <div id="nowPlayingDisc" class="w-11 h-11 rounded-2xl bg-sage-700/60 border border-sage-500/40 flex items-center justify-center shrink-0 text-sage-300">
+            <i class="fa-solid fa-music text-base"></i>
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-2">
+              <span id="nowPlayingBadge" class="px-2 py-0.5 rounded-md bg-sage-600/40 text-sage-200 text-[10px] font-bold uppercase tracking-wider shrink-0">
+                準備就緒
+              </span>
+              <span id="nowPlayingPlaylistName" class="text-xs text-slate-400 truncate">
+                請選擇曲目開始播放
+              </span>
+            </div>
+            <p id="nowPlayingTitle" class="text-sm sm:text-base font-bold text-white truncate mt-0.5">
+              尚未播放任何歌曲
+            </p>
+          </div>
+        </div>
+
+        <!-- Center Transport Controls (Large Touch-Friendly Buttons) -->
+        <div class="flex items-center justify-center gap-3 sm:gap-5 w-full md:w-1/3">
+          <!-- Shuffle Toggle -->
+          <button id="btnShuffle" title="隨機播放：關閉" class="p-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition text-sm sm:text-base">
+            <i class="fa-solid fa-shuffle"></i>
+          </button>
+
+          <!-- Previous Track -->
+          <button id="btnPrev" title="上一首" class="w-11 h-11 rounded-2xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-white flex items-center justify-center transition text-base">
+            <i class="fa-solid fa-backward-step"></i>
+          </button>
+
+          <!-- Play / Pause -->
+          <button id="btnPlayPause" title="播放 / 暫停" class="w-14 h-14 rounded-2xl bg-sage-500 hover:bg-sage-400 active:scale-95 text-slate-950 flex items-center justify-center shadow-lg transition text-xl font-bold">
+            <i id="iconPlayPause" class="fa-solid fa-play ml-0.5"></i>
+          </button>
+
+          <!-- Next Track -->
+          <button id="btnNext" title="下一首" class="w-11 h-11 rounded-2xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-white flex items-center justify-center transition text-base">
+            <i class="fa-solid fa-forward-step"></i>
+          </button>
+
+          <!-- Loop Mode Toggle -->
+          <button id="btnLoopMode" title="循環模式：列表連續循環" class="px-3 py-2 rounded-xl bg-sage-800/80 text-sage-200 border border-sage-600/50 hover:bg-sage-700 transition text-xs font-semibold flex items-center gap-1.5 shrink-0">
+            <i id="iconLoopMode" class="fa-solid fa-repeat"></i>
+            <span id="textLoopMode">列表循環</span>
+          </button>
+        </div>
+
+        <!-- Right Volume Control -->
+        <div class="hidden md:flex items-center justify-end gap-2.5 w-1/3">
+          <button id="btnMute" class="p-2 text-slate-300 hover:text-white transition">
+            <i id="iconVolume" class="fa-solid fa-volume-high"></i>
+          </button>
+          <input type="range" id="volumeSlider" min="0" max="1" step="0.01" value="0.85" class="w-28" />
+          <span id="volumePercent" class="text-xs font-mono text-slate-400 w-9 text-right">85%</span>
+        </div>
+
+      </div>
+    </div>
+  </footer>
+
+  <!-- Custom Modal Dialog -->
+  <div id="modalBackdrop" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border border-cream-300 max-w-md w-full p-6 shadow-2xl transform transition-all max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="modalTitle" class="text-lg font-bold text-slate-900">標題</h3>
+        <button id="btnCloseModal" class="w-8 h-8 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-cream-100 flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div id="modalBody" class="text-sm text-slate-600 space-y-4">
+        <!-- Dynamic modal content -->
+      </div>
+      <div id="modalFooter" class="mt-6 flex items-center justify-end gap-2.5">
+        <!-- Dynamic modal buttons -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Banner -->
+  <div id="toastContainer" class="fixed top-20 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Hidden HTML5 Audio Element for Local Files -->
+  <audio id="htmlAudioPlayer" preload="auto" playsinline></audio>
+
+  <script>
+    /**
+     * Health Beauty Workshop - Workout & Mindful Movement Audio Playlist Player
+     * 升級版離線永久儲存與手機背景播放支援：
+     * 1. IndexedDB 永久音檔儲存 (AudioBlobDB)：將上傳的實體音檔 Blob 永久儲存在手機或電腦瀏覽器內，重新開啟或離線皆可直接播放！
+     * 2. 播放清單資料夾管理 (新增、重新命名、刪除、LocalStorage 結構持久化)
+     * 3. Media Session API：支援手機鎖定畫面、控制中心顯示歌名與上一首/下一首控制
+     * 4. 內建 Web Audio API 合成療癒示範音軌
+     */
+
+    // ==========================================
+    // 0. IndexedDB 離線永久音檔資料庫 (Offline Audio Storage)
+    // ==========================================
+    class OfflineAudioStorage {
+      constructor() {
+        this.dbName = 'HBW_Studio_Audio_DB_v1';
+        this.storeName = 'audioFiles';
+        this.db = null;
+      }
+
+      async init() {
+        if (this.db) return this.db;
+        return new Promise((resolve, reject) => {
+          const request = indexedDB.open(this.dbName, 1);
+          request.onupgradeneeded = (event) => {
+            const db = event.target.result;
+            if (!db.objectStoreNames.contains(this.storeName)) {
+              db.createObjectStore(this.storeName, { keyPath: 'id' });
+            }
+          };
+          request.onsuccess = (event) => {
+            this.db = event.target.result;
+            resolve(this.db);
+          };
+          request.onerror = (event) => {
+            console.warn('IndexedDB 初始化失敗:', event.target.error);
+            reject(event.target.error);
+          };
+        });
+      }
+
+      async saveAudioBlob(id, fileBlob, fileName, mimeType) {
+        try {
+          const db = await this.init();
+          return new Promise((resolve, reject) => {
+            const tx = db.transaction(this.storeName, 'readwrite');
+            const store = tx.objectStore(this.storeName);
+            store.put({
+              id,
+              blob: fileBlob,
+              fileName,
+              mimeType: mimeType || fileBlob.type || 'audio/mpeg',
+              savedAt: Date.now()
+            });
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => reject(tx.error);
+          });
+        } catch (err) {
+          console.error('儲存音檔至離線資料庫失敗:', err);
+          return false;
+        }
+      }
+
+      async getAudioRecord(id) {
+        try {
+          const db = await this.init();
+          return new Promise((resolve) => {
+            const tx = db.transaction(this.storeName, 'readonly');
+            const store = tx.objectStore(this.storeName);
+            const req = store.get(id);
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => resolve(null);
+          });
+        } catch (err) {
+          return null;
+        }
+      }
+
+      async deleteAudioBlob(id) {
+        try {
+          const db = await this.init();
+          return new Promise((resolve) => {
+            const tx = db.transaction(this.storeName, 'readwrite');
+            const store = tx.objectStore(this.storeName);
+            store.delete(id);
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => resolve(false);
+          });
+        } catch (err) {
+          return false;
+        }
+      }
+
+      async clearAll() {
+        try {
+          const db = await this.init();
+          return new Promise((resolve) => {
+            const tx = db.transaction(this.storeName, 'readwrite');
+            const store = tx.objectStore(this.storeName);
+            store.clear();
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => resolve(false);
+          });
+        } catch (err) {
+          return false;
+        }
+      }
+    }
+
+    const offlineDB = new OfflineAudioStorage();
+
+    // ==========================================
+    // 1. Web Audio API 內建示範音軌合成器
+    // ==========================================
+    class StudioSynthEngine {
+      constructor() {
+        this.ctx = null;
+        this.isPlaying = false;
+        this.timer = null;
+        this.currentTime = 0;
+        this.duration = 0;
+        this.preset = 'pilates_flow';
+        this.volume = 0.85;
+        this.masterGain = null;
+        this.onEndedCallback = null;
+        this.stepIndex = 0;
+      }
+
+      initContext() {
+        if (!this.ctx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioContext();
+          this.masterGain = this.ctx.createGain();
+          this.masterGain.gain.value = this.volume;
+          this.masterGain.connect(this.ctx.destination);
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      setVolume(val) {
+        this.volume = val;
+        if (this.masterGain && this.ctx) {
+          this.masterGain.gain.setTargetAtTime(val, this.ctx.currentTime, 0.05);
+        }
+      }
+
+      load(preset, duration) {
+        this.stop();
+        this.preset = preset;
+        this.duration = duration || 25;
+        this.currentTime = 0;
+        this.stepIndex = 0;
+      }
+
+      play() {
+        this.initContext();
+        if (this.isPlaying) return;
+        this.isPlaying = true;
+        this.triggerSoundStep();
+
+        this.timer = setInterval(() => {
+          if (!this.isPlaying) return;
+          this.currentTime += 0.25;
+          this.stepIndex++;
+
+          if (this.preset === 'pilates_flow' && this.stepIndex % 4 === 0) {
+            this.triggerSoundStep();
+          } else if (this.preset === 'cardio_pulse' && this.stepIndex % 2 === 0) {
+            this.triggerSoundStep();
+          } else if (this.preset === 'singing_bowl' && this.stepIndex % 12 === 0) {
+            this.triggerSoundStep();
+          }
+
+          if (this.currentTime >= this.duration) {
+            this.currentTime = this.duration;
+            this.stop();
+            if (typeof this.onEndedCallback === 'function') {
+              this.onEndedCallback();
+            }
+          }
+        }, 250);
+      }
+
+      pause() {
+        this.isPlaying = false;
+        if (this.timer) {
+          clearInterval(this.timer);
+          this.timer = null;
+        }
+      }
+
+      stop() {
+        this.pause();
+        this.currentTime = 0;
+        this.stepIndex = 0;
+      }
+
+      seek(timeSec) {
+        this.currentTime = Math.max(0, Math.min(timeSec, this.duration));
+      }
+
+      triggerSoundStep() {
+        if (!this.ctx || !this.masterGain) return;
+        const now = this.ctx.currentTime;
+
+        if (this.preset === 'pilates_flow') {
+          const notes = [261.63, 329.63, 392.00, 493.88, 587.33, 493.88, 392.00, 329.63];
+          const freq = notes[Math.floor(this.stepIndex / 4) % notes.length];
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.exponentialRampToValueAtTime(0.18, now + 0.15);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.4);
+
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(now);
+          osc.stop(now + 1.45);
+        } else if (this.preset === 'cardio_pulse') {
+          const beat = Math.floor(this.stepIndex / 2) % 4;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = beat === 0 ? 'triangle' : 'sine';
+          const freq = beat === 0 ? 196.00 : (beat === 2 ? 261.63 : 392.00);
+          osc.frequency.setValueAtTime(freq, now);
+          osc.frequency.exponentialRampToValueAtTime(freq * 0.6, now + 0.18);
+
+          gain.gain.setValueAtTime(0.25, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(now);
+          osc.stop(now + 0.25);
+        } else if (this.preset === 'singing_bowl') {
+          const freqs = [216, 432, 648];
+          freqs.forEach((f, idx) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(f, now);
+
+            const peak = idx === 0 ? 0.2 : (idx === 1 ? 0.14 : 0.05);
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.linearRampToValueAtTime(peak, now + 0.4);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 3.4);
+
+            osc.connect(gain);
+            gain.connect(this.masterGain);
+            osc.start(now);
+            osc.stop(now + 3.5);
+          });
+        }
+      }
+    }
+
+    // ==========================================
+    // 2. Application State & Default Playlists
+    // ==========================================
+    const STORAGE_KEY = 'hbw_studio_playlists_v2';
+
+    const DEFAULT_PLAYLISTS = [
+      {
+        id: 'pl-pilates-60',
+        name: '60分鐘初階普拉提課程 (Beginner Pilates)',
+        description: '溫和呼吸啟動 → 核心穩定訓練 → 脊椎伸展收操',
+        tracks: [
+          {
+            id: 'tr-demo-1',
+            title: '01. 呼吸與骨盆穩定啟動 (Demo 示範音軌)',
+            duration: 20,
+            isDemo: true,
+            demoPreset: 'pilates_flow',
+            offlineCached: true
+          },
+          {
+            id: 'tr-demo-2',
+            title: '02. 核心控制與流動韻律 (Demo 示範音軌)',
+            duration: 24,
+            isDemo: true,
+            demoPreset: 'pilates_flow',
+            offlineCached: true
+          },
+          {
+            id: 'tr-demo-3',
+            title: '03. 課後深層伸展與頌缽靜心 (Demo 示範音軌)',
+            duration: 22,
+            isDemo: true,
+            demoPreset: 'singing_bowl',
+            offlineCached: true
+          }
+        ]
+      },
+      {
+        id: 'pl-cardio-warmup',
+        name: '熱身與有氧律動 (Warm-up & Cardio)',
+        description: '節奏明快，適合關節熱身、動態伸展與燃脂間歇訓練',
+        tracks: [
+          {
+            id: 'tr-demo-4',
+            title: '01. 120 BPM 活力節拍熱身 (Demo 示範音軌)',
+            duration: 20,
+            isDemo: true,
+            demoPreset: 'cardio_pulse',
+            offlineCached: true
+          },
+          {
+            id: 'tr-demo-5',
+            title: '02. 律動肌耐力循環 (Demo 示範音軌)',
+            duration: 20,
+            isDemo: true,
+            demoPreset: 'pilates_flow',
+            offlineCached: true
+          }
+        ]
+      },
+      {
+        id: 'pl-stretch-relax',
+        name: '伸展與頌缽放鬆 (Stretching & Relaxation)',
+        description: '舒緩筋膜張力、陰瑜伽與大休息冥想專用',
+        tracks: [
+          {
+            id: 'tr-demo-6',
+            title: '01. 432Hz 療癒頌缽共鳴 (Demo 示範音軌)',
+            duration: 25,
+            isDemo: true,
+            demoPreset: 'singing_bowl',
+            offlineCached: true
+          },
+          {
+            id: 'tr-demo-7',
+            title: '02. 靜謐呼吸引導音樂 (Demo 示範音軌)',
+            duration: 20,
+            isDemo: true,
+            demoPreset: 'pilates_flow',
+            offlineCached: true
+          }
+        ]
+      }
+    ];
+
+    let playlists = [];
+    let activePlaylistId = null;
+    let playingPlaylistId = null;
+    let currentTrackIndex = -1;
+    let isPlaying = false;
+    let loopMode = 'list';
+    let isShuffle = false;
+    let isMuted = false;
+    let volume = 0.85;
+    let isSeeking = false;
+
+    // In-memory cache of active Blob URLs for instant playback
+    const memoryBlobUrlCache = new Map();
+
+    const htmlAudio = document.getElementById('htmlAudioPlayer');
+    const synthEngine = new StudioSynthEngine();
+    let uiProgressInterval = null;
+
+    // ==========================================
+    // 3. Persistence & Offline Hydration
+    // ==========================================
+    async function loadPlaylistsAndHydrateOfflineFiles() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('hbw_studio_playlists_v1');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            playlists = parsed;
+            activePlaylistId = playlists[0].id;
+
+            // Hydrate offline cached audio files from IndexedDB
+            for (const pl of playlists) {
+              for (const tr of pl.tracks) {
+                if (!tr.isDemo) {
+                  const record = await offlineDB.getAudioRecord(tr.id);
+                  if (record && record.blob) {
+                    const url = URL.createObjectURL(record.blob);
+                    memoryBlobUrlCache.set(tr.id, url);
+                    tr.offlineCached = true;
+                  } else {
+                    tr.offlineCached = false;
+                  }
+                }
+              }
+            }
+            savePlaylistsToStorage();
+            return;
+          }
+        }
+      } catch (e) {
+        console.warn('讀取本機清單失敗，載入預設清單', e);
+      }
+      playlists = JSON.parse(JSON.stringify(DEFAULT_PLAYLISTS));
+      activePlaylistId = playlists[0].id;
+      savePlaylistsToStorage();
+    }
+
+    function savePlaylistsToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(playlists));
+      } catch (e) {
+        console.warn('無法儲存至 localStorage', e);
+      }
+    }
+
+    // ==========================================
+    // 4. Helper Utilities
+    // ==========================================
+    function formatTime(seconds) {
+      if (!seconds || isNaN(seconds) || seconds < 0) return '00:00';
+      const totalSec = Math.floor(seconds);
+      const hrs = Math.floor(totalSec / 3600);
+      const mins = Math.floor((totalSec % 3600) / 60);
+      const secs = totalSec % 60;
+      if (hrs > 0) {
+        return `${hrs}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      }
+      return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    function getActivePlaylist() {
+      return playlists.find(p => p.id === activePlaylistId) || playlists[0];
+    }
+
+    function getPlayingPlaylist() {
+      return playlists.find(p => p.id === playingPlaylistId) || null;
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const bgClass = type === 'error' ? 'bg-red-600 text-white' : (type === 'warning' ? 'bg-amber-600 text-white' : 'bg-slate-800 text-white');
+      const iconClass = type === 'error' ? 'fa-circle-exclamation' : (type === 'warning' ? 'fa-triangle-exclamation' : 'fa-circle-check text-sage-400');
+
+      toast.className = `${bgClass} px-4 py-3 rounded-2xl shadow-xl text-xs sm:text-sm font-medium flex items-center gap-2.5 transform transition-all duration-300 translate-y-2 opacity-0 pointer-events-auto max-w-sm`;
+      toast.innerHTML = `<i class="fa-solid ${iconClass} text-base"></i><span>${message}</span>`;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    // Update Mobile Lock Screen / Control Center Media Session Metadata
+    function updateMediaSession(track, playlistName) {
+      if ('mediaSession' in navigator && track) {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: track.title,
+          artist: 'Health Beauty Workshop',
+          album: playlistName || '課程音樂播放清單'
+        });
+
+        navigator.mediaSession.setActionHandler('play', () => togglePlayPause());
+        navigator.mediaSession.setActionHandler('pause', () => togglePlayPause());
+        navigator.mediaSession.setActionHandler('previoustrack', () => playPrevTrack());
+        navigator.mediaSession.setActionHandler('nexttrack', () => playNextTrack());
+      }
+    }
+
+    // ==========================================
+    // 5. UI Rendering Functions
+    // ==========================================
+    function renderPlaylists() {
+      const container = document.getElementById('playlistContainer');
+      container.innerHTML = '';
+
+      playlists.forEach(pl => {
+        const isSelected = pl.id === activePlaylistId;
+        const isCurrentlyPlayingFolder = pl.id === playingPlaylistId && isPlaying;
+        const totalDur = pl.tracks.reduce((acc, t) => acc + (t.duration || 0), 0);
+
+        const btn = document.createElement('div');
+        btn.className = `group relative p-3.5 sm:p-4 rounded-2xl border transition cursor-pointer select-none ${
+          isSelected
+            ? 'bg-sage-600 text-white border-sage-700 shadow-md'
+            : 'bg-cream-50/70 hover:bg-sage-50 text-slate-800 border-cream-300'
+        }`;
+
+        btn.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                isSelected ? 'bg-white/20 text-white' : 'bg-white text-sage-600 border border-sage-200'
+              }">
+                <i class="fa-solid ${isCurrentlyPlayingFolder ? 'fa-volume-high animate-pulse' : 'fa-folder'}"></i>
+              </div>
+              <div class="min-w-0">
+                <h3 class="font-bold text-sm sm:text-base truncate">${escapeHtml(pl.name)}</h3>
+                <div class="flex items-center gap-2.5 mt-1 text-xs ${isSelected ? 'text-sage-100' : 'text-slate-500'}">
+                  <span><i class="fa-solid fa-music mr-1"></i>${pl.tracks.length} 首</span>
+                  <span>•</span>
+                  <span><i class="fa-regular fa-clock mr-1"></i>${formatTime(totalDur)}</span>
+                </div>
+              </div>
+            </div>
+            ${isCurrentlyPlayingFolder ? `
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isSelected ? 'bg-white text-sage-800' : 'bg-sage-600 text-white'} shrink-0">
+                播放中
+              </span>
+            ` : ''}
+          </div>
+        `;
+
+        btn.addEventListener('click', () => {
+          activePlaylistId = pl.id;
+          renderAll();
+        });
+
+        container.appendChild(btn);
+      });
+    }
+
+    function renderActivePlaylistHeader() {
+      const pl = getActivePlaylist();
+      if (!pl) return;
+
+      const totalSeconds = pl.tracks.reduce((sum, t) => sum + (t.duration || 0), 0);
+      document.getElementById('activePlaylistTitle').textContent = pl.name;
+      document.getElementById('activePlaylistSubtitle').textContent = pl.description || '點擊曲目立即播放，或使用上下按鈕安排課程順序';
+      document.getElementById('playlistTrackCountBadge').textContent = `${pl.tracks.length} 首曲目`;
+      document.getElementById('playlistTotalDurationBadge').innerHTML = `<i class="fa-regular fa-clock mr-1"></i>總時長: ${formatTime(totalSeconds)}`;
+    }
+
+    function renderTrackList() {
+      const pl = getActivePlaylist();
+      const container = document.getElementById('trackListContainer');
+      container.innerHTML = '';
+
+      if (!pl || pl.tracks.length === 0) {
+        container.innerHTML = `
+          <div class="py-12 px-6 text-center">
+            <div class="w-14 h-14 rounded-2xl bg-cream-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+              <i class="fa-solid fa-compact-disc text-2xl"></i>
+            </div>
+            <p class="text-base font-bold text-slate-700">此播放清單目前沒有歌曲</p>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1">請點擊上方虛線框選擇手機或電腦音樂檔案加入（自動永久儲存）</p>
+          </div>
+        `;
+        return;
+      }
+
+      pl.tracks.forEach((track, index) => {
+        const isCurrentTrack = (pl.id === playingPlaylistId && index === currentTrackIndex);
+        const isCachedOffline = track.isDemo || memoryBlobUrlCache.has(track.id);
+
+        const row = document.createElement('div');
+        row.className = `px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 transition ${
+          isCurrentTrack
+            ? 'bg-sage-100/80 border-l-4 border-sage-600'
+            : 'hover:bg-cream-50'
+        }`;
+
+        row.innerHTML = `
+          <!-- Left: Track Number / Playing Wave + Title -->
+          <div class="flex items-center gap-3 sm:gap-4 min-w-0 flex-1 cursor-pointer track-play-trigger">
+            <div class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 font-mono text-xs sm:text-sm font-bold ${
+              isCurrentTrack
+                ? 'bg-sage-600 text-white shadow-xs'
+                : 'bg-cream-100 text-slate-600'
+            }">
+              ${isCurrentTrack && isPlaying ? `
+                <div class="flex items-end gap-0.5 h-4">
+                  <span class="w-1 bg-white rounded-full eq-bar-1"></span>
+                  <span class="w-1 bg-white rounded-full eq-bar-2"></span>
+                  <span class="w-1 bg-white rounded-full eq-bar-3"></span>
+                </div>
+              ` : (index + 1)}
+            </div>
+
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <p class="text-sm sm:text-base font-bold truncate ${
+                  isCurrentTrack ? 'text-sage-900' : 'text-slate-800'
+                }">
+                  ${escapeHtml(track.title)}
+                </p>
+                ${track.isDemo ? `
+                  <span class="px-2 py-0.5 rounded-md bg-sage-200/70 text-sage-800 text-[10px] font-bold shrink-0">
+                    內建示範
+                  </span>
+                ` : (isCachedOffline ? `
+                  <span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10px] font-bold shrink-0">
+                    <i class="fa-solid fa-circle-check mr-1"></i>已離線儲存
+                  </span>
+                ` : `
+                  <span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-bold shrink-0">
+                    <i class="fa-solid fa-link-slash mr-1"></i>需重新加入
+                  </span>
+                `)}
+              </div>
+              <p class="text-xs text-slate-500 sm:hidden mt-0.5 font-mono">
+                時長: ${formatTime(track.duration)}
+              </p>
+            </div>
+          </div>
+
+          <!-- Right: Duration & Reorder / Delete Controls -->
+          <div class="flex items-center gap-2 sm:gap-4 shrink-0">
+            <span class="hidden sm:inline-block font-mono text-xs sm:text-sm font-medium text-slate-500 w-14 text-right">
+              ${formatTime(track.duration)}
+            </span>
+
+            <div class="flex items-center gap-1 bg-cream-100 p-1 rounded-xl border border-cream-300">
+              <button class="btn-move-up w-8 h-8 rounded-lg flex items-center justify-center text-slate-600 hover:bg-white hover:text-sage-700 disabled:opacity-30 disabled:pointer-events-none transition" title="向上移動順序" ${index === 0 ? 'disabled' : ''}>
+                <i class="fa-solid fa-chevron-up text-xs"></i>
+              </button>
+              <button class="btn-move-down w-8 h-8 rounded-lg flex items-center justify-center text-slate-600 hover:bg-white hover:text-sage-700 disabled:opacity-30 disabled:pointer-events-none transition" title="向下移動順序" ${index === pl.tracks.length - 1 ? 'disabled' : ''}>
+                <i class="fa-solid fa-chevron-down text-xs"></i>
+              </button>
+              <button class="btn-remove-track w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-red-50 hover:text-red-600 transition" title="從清單移除">
+                <i class="fa-solid fa-xmark text-sm"></i>
+              </button>
+            </div>
+          </div>
+        `;
+
+        row.querySelector('.track-play-trigger').addEventListener('click', () => {
+          playTrackAtIndex(pl.id, index);
+        });
+
+        row.querySelector('.btn-move-up').addEventListener('click', (e) => {
+          e.stopPropagation();
+          moveTrack(pl.id, index, index - 1);
+        });
+
+        row.querySelector('.btn-move-down').addEventListener('click', (e) => {
+          e.stopPropagation();
+          moveTrack(pl.id, index, index + 1);
+        });
+
+        row.querySelector('.btn-remove-track').addEventListener('click', (e) => {
+          e.stopPropagation();
+          removeTrack(pl.id, index);
+        });
+
+        container.appendChild(row);
+      });
+    }
+
+    function updatePlayerBarUI() {
+      const pl = getPlayingPlaylist();
+      const track = (pl && currentTrackIndex >= 0 && pl.tracks[currentTrackIndex]) ? pl.tracks[currentTrackIndex] : null;
+
+      const titleEl = document.getElementById('nowPlayingTitle');
+      const plNameEl = document.getElementById('nowPlayingPlaylistName');
+      const badgeEl = document.getElementById('nowPlayingBadge');
+      const iconPlayPause = document.getElementById('iconPlayPause');
+      const discEl = document.getElementById('nowPlayingDisc');
+
+      if (track) {
+        titleEl.textContent = track.title;
+        plNameEl.textContent = pl.name;
+        if (isPlaying) {
+          badgeEl.textContent = '正在連續播放';
+          badgeEl.className = 'px-2 py-0.5 rounded-md bg-sage-500 text-slate-950 text-[10px] font-bold uppercase tracking-wider shrink-0';
+          iconPlayPause.className = 'fa-solid fa-pause';
+          discEl.classList.add('animate-pulse', 'bg-sage-600', 'text-white');
+        } else {
+          badgeEl.textContent = '已暫停';
+          badgeEl.className = 'px-2 py-0.5 rounded-md bg-amber-500/30 text-amber-200 text-[10px] font-bold uppercase tracking-wider shrink-0';
+          iconPlayPause.className = 'fa-solid fa-play ml-0.5';
+          discEl.classList.remove('animate-pulse', 'bg-sage-600', 'text-white');
+        }
+      } else {
+        titleEl.textContent = '尚未播放任何歌曲';
+        plNameEl.textContent = '請選擇曲目或點擊「從頭連續播放」';
+        badgeEl.textContent = '準備就緒';
+        badgeEl.className = 'px-2 py-0.5 rounded-md bg-slate-700 text-slate-300 text-[10px] font-bold uppercase tracking-wider shrink-0';
+        iconPlayPause.className = 'fa-solid fa-play ml-0.5';
+        discEl.classList.remove('animate-pulse', 'bg-sage-600', 'text-white');
+        document.getElementById('playerCurrentTime').textContent = '00:00';
+        document.getElementById('playerDuration').textContent = '00:00';
+        document.getElementById('progressBar').value = 0;
+      }
+
+      const btnLoop = document.getElementById('btnLoopMode');
+      const iconLoop = document.getElementById('iconLoopMode');
+      const textLoop = document.getElementById('textLoopMode');
+      if (loopMode === 'list') {
+        btnLoop.className = 'px-3 py-2 rounded-xl bg-sage-800/90 text-sage-200 border border-sage-600/60 hover:bg-sage-700 transition text-xs font-semibold flex items-center gap-1.5 shrink-0';
+        iconLoop.className = 'fa-solid fa-repeat';
+        textLoop.textContent = '列表循環';
+      } else if (loopMode === 'one') {
+        btnLoop.className = 'px-3 py-2 rounded-xl bg-amber-600/30 text-amber-200 border border-amber-500/60 hover:bg-amber-600/40 transition text-xs font-semibold flex items-center gap-1.5 shrink-0';
+        iconLoop.className = 'fa-solid fa-1';
+        textLoop.textContent = '單曲循環';
+      } else {
+        btnLoop.className = 'px-3 py-2 rounded-xl bg-slate-800 text-slate-400 border border-slate-700 hover:text-white transition text-xs font-semibold flex items-center gap-1.5 shrink-0';
+        iconLoop.className = 'fa-solid fa-arrow-right-to-bracket';
+        textLoop.textContent = '播完停止';
+      }
+
+      const btnShuffle = document.getElementById('btnShuffle');
+      if (isShuffle) {
+        btnShuffle.className = 'p-2.5 rounded-xl bg-sage-700 text-white shadow-xs transition text-sm sm:text-base';
+        btnShuffle.title = '隨機播放：開啟';
+      } else {
+        btnShuffle.className = 'p-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition text-sm sm:text-base';
+        btnShuffle.title = '隨機播放：關閉';
+      }
+    }
+
+    function renderAll() {
+      renderPlaylists();
+      renderActivePlaylistHeader();
+      renderTrackList();
+      updatePlayerBarUI();
+    }
+
+    // ==========================================
+    // 6. Seamless Continuous Playback Engine
+    // ==========================================
+    function stopAllAudioEngines() {
+      htmlAudio.pause();
+      htmlAudio.currentTime = 0;
+      synthEngine.stop();
+    }
+
+    async function playTrackAtIndex(playlistId, index) {
+      const pl = playlists.find(p => p.id === playlistId);
+      if (!pl || !pl.tracks[index]) return;
+
+      const track = pl.tracks[index];
+
+      // Ensure Blob URL is loaded from IndexedDB if not in memory yet
+      if (!track.isDemo && !memoryBlobUrlCache.has(track.id)) {
+        const record = await offlineDB.getAudioRecord(track.id);
+        if (record && record.blob) {
+          const url = URL.createObjectURL(record.blob);
+          memoryBlobUrlCache.set(track.id, url);
+          track.offlineCached = true;
+        } else {
+          showToast(`「${track.title}」尚未存入此裝置，請重新選擇該音檔加入`, 'warning');
+          const nextPlayable = findNextPlayableIndex(pl, index);
+          if (nextPlayable !== -1 && nextPlayable !== index) {
+            setTimeout(() => playTrackAtIndex(playlistId, nextPlayable), 600);
+          } else {
+            isPlaying = false;
+            renderAll();
+          }
+          return;
+        }
+      }
+
+      stopAllAudioEngines();
+      playingPlaylistId = playlistId;
+      currentTrackIndex = index;
+      isPlaying = true;
+
+      updateMediaSession(track, pl.name);
+
+      if (track.isDemo) {
+        synthEngine.setVolume(isMuted ? 0 : volume);
+        synthEngine.load(track.demoPreset || 'pilates_flow', track.duration || 20);
+        synthEngine.onEndedCallback = handleTrackEnded;
+        synthEngine.play();
+      } else {
+        const objUrl = memoryBlobUrlCache.get(track.id);
+        htmlAudio.src = objUrl;
+        htmlAudio.volume = isMuted ? 0 : volume;
+        htmlAudio.play().catch(err => {
+          console.error('Playback error:', err);
+          showToast('請輕觸一下播放按鈕以啟動手機音訊', 'warning');
+          isPlaying = false;
+          renderAll();
+        });
+      }
+
+      startProgressTracker();
+      renderAll();
+    }
+
+    function findNextPlayableIndex(pl, fromIndex) {
+      if (!pl || pl.tracks.length === 0) return -1;
+      for (let offset = 1; offset <= pl.tracks.length; offset++) {
+        const candidateIdx = (fromIndex + offset) % pl.tracks.length;
+        const t = pl.tracks[candidateIdx];
+        if (t.isDemo || memoryBlobUrlCache.has(t.id)) {
+          return candidateIdx;
+        }
+      }
+      return -1;
+    }
+
+    function handleTrackEnded() {
+      const pl = getPlayingPlaylist();
+      if (!pl || pl.tracks.length === 0) {
+        isPlaying = false;
+        renderAll();
+        return;
+      }
+
+      if (loopMode === 'one') {
+        playTrackAtIndex(pl.id, currentTrackIndex);
+        return;
+      }
+
+      if (isShuffle && pl.tracks.length > 1) {
+        let randIdx = Math.floor(Math.random() * pl.tracks.length);
+        if (randIdx === currentTrackIndex) {
+          randIdx = (randIdx + 1) % pl.tracks.length;
+        }
+        playTrackAtIndex(pl.id, randIdx);
+        return;
+      }
+
+      const nextIdx = currentTrackIndex + 1;
+      if (nextIdx < pl.tracks.length) {
+        playTrackAtIndex(pl.id, nextIdx);
+      } else {
+        if (loopMode === 'list') {
+          playTrackAtIndex(pl.id, 0);
+        } else {
+          isPlaying = false;
+          stopAllAudioEngines();
+          showToast('課程播放清單已全部播放完畢！');
+          renderAll();
+        }
+      }
+    }
+
+    function togglePlayPause() {
+      const pl = getPlayingPlaylist() || getActivePlaylist();
+      if (!pl || pl.tracks.length === 0) {
+        showToast('目前清單沒有可播放的曲目', 'warning');
+        return;
+      }
+
+      if (currentTrackIndex === -1 || !playingPlaylistId) {
+        playTrackAtIndex(pl.id, 0);
+        return;
+      }
+
+      const activePl = getPlayingPlaylist();
+      const track = activePl?.tracks[currentTrackIndex];
+      if (!track) {
+        playTrackAtIndex(pl.id, 0);
+        return;
+      }
+
+      if (isPlaying) {
+        isPlaying = false;
+        if (track.isDemo) {
+          synthEngine.pause();
+        } else {
+          htmlAudio.pause();
+        }
+      } else {
+        isPlaying = true;
+        if (track.isDemo) {
+          synthEngine.play();
+        } else {
+          htmlAudio.play();
+        }
+      }
+      renderAll();
+    }
+
+    function playNextTrack() {
+      const pl = getPlayingPlaylist() || getActivePlaylist();
+      if (!pl || pl.tracks.length === 0) return;
+
+      if (!playingPlaylistId) {
+        playTrackAtIndex(pl.id, 0);
+        return;
+      }
+
+      if (isShuffle && pl.tracks.length > 1) {
+        let randIdx = Math.floor(Math.random() * pl.tracks.length);
+        if (randIdx === currentTrackIndex) randIdx = (randIdx + 1) % pl.tracks.length;
+        playTrackAtIndex(pl.id, randIdx);
+        return;
+      }
+
+      const nextIdx = (currentTrackIndex + 1) % pl.tracks.length;
+      playTrackAtIndex(pl.id, nextIdx);
+    }
+
+    function playPrevTrack() {
+      const pl = getPlayingPlaylist() || getActivePlaylist();
+      if (!pl || pl.tracks.length === 0) return;
+
+      if (!playingPlaylistId) {
+        playTrackAtIndex(pl.id, 0);
+        return;
+      }
+
+      const curTime = getCurrentPlaybackTime();
+      if (curTime > 3) {
+        seekPlayback(0);
+        return;
+      }
+
+      const prevIdx = (currentTrackIndex - 1 + pl.tracks.length) % pl.tracks.length;
+      playTrackAtIndex(pl.id, prevIdx);
+    }
+
+    function getCurrentPlaybackTime() {
+      const pl = getPlayingPlaylist();
+      const track = pl?.tracks[currentTrackIndex];
+      if (!track) return 0;
+      return track.isDemo ? synthEngine.currentTime : htmlAudio.currentTime;
+    }
+
+    function getCurrentPlaybackDuration() {
+      const pl = getPlayingPlaylist();
+      const track = pl?.tracks[currentTrackIndex];
+      if (!track) return 0;
+      if (track.isDemo) return synthEngine.duration;
+      return htmlAudio.duration || track.duration || 0;
+    }
+
+    function seekPlayback(newTime) {
+      const pl = getPlayingPlaylist();
+      const track = pl?.tracks[currentTrackIndex];
+      if (!track) return;
+
+      if (track.isDemo) {
+        synthEngine.seek(newTime);
+      } else if (!isNaN(htmlAudio.duration)) {
+        htmlAudio.currentTime = newTime;
+      }
+      updateProgressDisplay();
+    }
+
+    function startProgressTracker() {
+      if (uiProgressInterval) clearInterval(uiProgressInterval);
+      uiProgressInterval = setInterval(() => {
+        if (!isSeeking) {
+          updateProgressDisplay();
+        }
+      }, 200);
+    }
+
+    function updateProgressDisplay() {
+      const cur = getCurrentPlaybackTime();
+      const dur = getCurrentPlaybackDuration();
+      document.getElementById('playerCurrentTime').textContent = formatTime(cur);
+      document.getElementById('playerDuration').textContent = formatTime(dur);
+
+      const progressBar = document.getElementById('progressBar');
+      if (dur > 0) {
+        progressBar.value = (cur / dur) * 100;
+      } else {
+        progressBar.value = 0;
+      }
+    }
+
+    htmlAudio.addEventListener('ended', handleTrackEnded);
+    htmlAudio.addEventListener('error', () => {
+      const pl = getPlayingPlaylist();
+      const track = pl?.tracks[currentTrackIndex];
+      if (!track || track.isDemo) return;
+
+      console.warn('音檔無法載入:', track.title);
+      isPlaying = false;
+      renderAll();
+      showToast(`無法播放「${track.title}」，請確認檔案格式或重新加入該音檔`, 'error');
+    });
+    htmlAudio.addEventListener('loadedmetadata', () => {
+      const pl = getPlayingPlaylist();
+      const track = pl?.tracks[currentTrackIndex];
+      if (track && !isNaN(htmlAudio.duration)) {
+        track.duration = Math.round(htmlAudio.duration);
+        savePlaylistsToStorage();
+        renderActivePlaylistHeader();
+        renderTrackList();
+      }
+    });
+
+    // ==========================================
+    // 7. Playlist & Track CRUD Operations
+    // ==========================================
+    function moveTrack(playlistId, fromIndex, toIndex) {
+      const pl = playlists.find(p => p.id === playlistId);
+      if (!pl || toIndex < 0 || toIndex >= pl.tracks.length) return;
+
+      const [movedItem] = pl.tracks.splice(fromIndex, 1);
+      pl.tracks.splice(toIndex, 0, movedItem);
+
+      if (playingPlaylistId === playlistId) {
+        if (currentTrackIndex === fromIndex) {
+          currentTrackIndex = toIndex;
+        } else if (fromIndex < currentTrackIndex && toIndex >= currentTrackIndex) {
+          currentTrackIndex--;
+        } else if (fromIndex > currentTrackIndex && toIndex <= currentTrackIndex) {
+          currentTrackIndex++;
+        }
+      }
+
+      savePlaylistsToStorage();
+      renderAll();
+    }
+
+    async function removeTrack(playlistId, index) {
+      const pl = playlists.find(p => p.id === playlistId);
+      if (!pl || !pl.tracks[index]) return;
+
+      const [removed] = pl.tracks.splice(index, 1);
+      if (memoryBlobUrlCache.has(removed.id)) {
+        URL.revokeObjectURL(memoryBlobUrlCache.get(removed.id));
+        memoryBlobUrlCache.delete(removed.id);
+      }
+      await offlineDB.deleteAudioBlob(removed.id);
+
+      if (playingPlaylistId === playlistId) {
+        if (pl.tracks.length === 0) {
+          stopAllAudioEngines();
+          isPlaying = false;
+          playingPlaylistId = null;
+          currentTrackIndex = -1;
+        } else if (index === currentTrackIndex) {
+          const nextIdx = Math.min(index, pl.tracks.length - 1);
+          if (isPlaying) {
+            playTrackAtIndex(playlistId, nextIdx);
+          } else {
+            stopAllAudioEngines();
+            currentTrackIndex = nextIdx;
+          }
+        } else if (index < currentTrackIndex) {
+          currentTrackIndex--;
+        }
+      }
+
+      savePlaylistsToStorage();
+      renderAll();
+      showToast(`已從清單與離線空間移除「${removed.title}」`);
+    }
+
+    async function handleAudioFilesAdded(fileList) {
+      const pl = getActivePlaylist();
+      if (!pl) return;
+
+      const files = Array.from(fileList).filter(f =>
+        f.type.startsWith('audio/') || /\.(mp3|wav|m4a|ogg|aac|flac)$/i.test(f.name)
+      );
+
+      if (files.length === 0) {
+        showToast('請選擇有效的音訊檔案（MP3, WAV, M4A, OGG）', 'error');
+        return;
+      }
+
+      showToast(`正在將 ${files.length} 首歌曲寫入離線資料庫，請稍候...`);
+      let addedCount = 0;
+
+      for (const file of files) {
+        try {
+          const cleanTitle = file.name.replace(/\.[^/.]+$/, '');
+          const blobUrl = URL.createObjectURL(file);
+          const duration = await extractAudioDuration(blobUrl);
+
+          const existingTrack = pl.tracks.find(t => !t.isDemo && t.title === cleanTitle);
+          const trackId = existingTrack ? existingTrack.id : ('tr-' + Date.now() + '-' + Math.random().toString(36).substring(2, 7));
+
+          // Permanently save binary File/Blob into IndexedDB for offline playback
+          const savedOk = await offlineDB.saveAudioBlob(trackId, file, file.name, file.type);
+          memoryBlobUrlCache.set(trackId, blobUrl);
+
+          if (existingTrack) {
+            existingTrack.offlineCached = savedOk;
+            if (duration > 0) existingTrack.duration = duration;
+          } else {
+            pl.tracks.push({
+              id: trackId,
+              title: cleanTitle,
+              duration: duration || 180,
+              isDemo: false,
+              offlineCached: savedOk
+            });
+          }
+          addedCount++;
+        } catch (err) {
+          console.error('儲存音檔失敗:', file.name, err);
+          showToast(`讀取「${file.name}」時發生錯誤`, 'error');
+        }
+      }
+
+      savePlaylistsToStorage();
+      renderAll();
+
+      if (addedCount > 0) {
+        showToast(`已成功將 ${addedCount} 首歌曲永久存入「${pl.name}」（支援離線播放）！`);
+      }
+    }
+
+    function extractAudioDuration(audioSrc) {
+      return new Promise(resolve => {
+        const tempAudio = document.createElement('audio');
+        tempAudio.preload = 'metadata';
+        tempAudio.src = audioSrc;
+        tempAudio.onloadedmetadata = () => {
+          resolve(Math.round(tempAudio.duration) || 0);
+        };
+        tempAudio.onerror = () => resolve(0);
+      });
+    }
+
+    // ==========================================
+    // 8. Custom Modal Dialogs
+    // ==========================================
+    const modalBackdrop = document.getElementById('modalBackdrop');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalBody = document.getElementById('modalBody');
+    const modalFooter = document.getElementById('modalFooter');
+
+    function openModal({ title, bodyHtml, buttons }) {
+      modalTitle.textContent = title;
+      modalBody.innerHTML = bodyHtml;
+      modalFooter.innerHTML = '';
+
+      buttons.forEach(btnCfg => {
+        const btn = document.createElement('button');
+        btn.textContent = btnCfg.text;
+        btn.className = btnCfg.className || 'px-4 py-2.5 rounded-xl text-sm font-semibold transition';
+        btn.addEventListener('click', () => {
+          if (btnCfg.onClick) btnCfg.onClick();
+        });
+        modalFooter.appendChild(btn);
+      });
+
+      modalBackdrop.classList.remove('hidden');
+      modalBackdrop.classList.add('flex');
+    }
+
+    function closeModal() {
+      modalBackdrop.classList.add('hidden');
+      modalBackdrop.classList.remove('flex');
+    }
+
+    document.getElementById('btnCloseModal').addEventListener('click', closeModal);
+    modalBackdrop.addEventListener('click', (e) => {
+      if (e.target === modalBackdrop) closeModal();
+    });
+
+    document.getElementById('btnNewPlaylist').addEventListener('click', () => {
+      openModal({
+        title: '新增課程播放清單資料夾',
+        bodyHtml: `
+          <div class="space-y-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">清單名稱（例如：45分鐘核心雕塑課程）</label>
+              <input type="text" id="inputNewPlaylistName" placeholder="輸入播放清單名稱..." class="w-full px-3.5 py-2.5 rounded-xl border border-cream-300 focus:outline-none focus:border-sage-500 text-slate-900" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">課程備註（選填）</label>
+              <input type="text" id="inputNewPlaylistDesc" placeholder="例如：熱身 10 分 + 核心 25 分 + 伸展 10 分" class="w-full px-3.5 py-2.5 rounded-xl border border-cream-300 focus:outline-none focus:border-sage-500 text-slate-900" />
+            </div>
+          </div>
+        `,
+        buttons: [
+          {
+            text: '取消',
+            className: 'px-4 py-2.5 rounded-xl bg-cream-100 hover:bg-cream-200 text-slate-700 text-sm font-semibold',
+            onClick: closeModal
+          },
+          {
+            text: '建立資料夾',
+            className: 'px-5 py-2.5 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-sm font-bold shadow-sm',
+            onClick: () => {
+              const nameVal = document.getElementById('inputNewPlaylistName').value.trim();
+              const descVal = document.getElementById('inputNewPlaylistDesc').value.trim();
+              if (!nameVal) {
+                showToast('請輸入播放清單名稱', 'error');
+                return;
+              }
+              const newPl = {
+                id: 'pl-' + Date.now(),
+                name: nameVal,
+                description: descVal || '自訂課程播放清單',
+                tracks: []
+              };
+              playlists.push(newPl);
+              activePlaylistId = newPl.id;
+              savePlaylistsToStorage();
+              renderAll();
+              closeModal();
+              showToast(`已建立新資料夾「${nameVal}」`);
+            }
+          }
+        ]
+      });
+      setTimeout(() => document.getElementById('inputNewPlaylistName')?.focus(), 50);
+    });
+
+    document.getElementById('btnRenamePlaylist').addEventListener('click', () => {
+      const pl = getActivePlaylist();
+      if (!pl) return;
+
+      openModal({
+        title: '重新命名播放清單',
+        bodyHtml: `
+          <div class="space-y-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">清單名稱</label>
+              <input type="text" id="inputRenamePlaylist" value="${escapeHtml(pl.name)}" class="w-full px-3.5 py-2.5 rounded-xl border border-cream-300 focus:outline-none focus:border-sage-500 text-slate-900" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">課程備註</label>
+              <input type="text" id="inputRenameDesc" value="${escapeHtml(pl.description || '')}" class="w-full px-3.5 py-2.5 rounded-xl border border-cream-300 focus:outline-none focus:border-sage-500 text-slate-900" />
+            </div>
+          </div>
+        `,
+        buttons: [
+          {
+            text: '取消',
+            className: 'px-4 py-2.5 rounded-xl bg-cream-100 hover:bg-cream-200 text-slate-700 text-sm font-semibold',
+            onClick: closeModal
+          },
+          {
+            text: '儲存變更',
+            className: 'px-5 py-2.5 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-sm font-bold shadow-sm',
+            onClick: () => {
+              const newName = document.getElementById('inputRenamePlaylist').value.trim();
+              const newDesc = document.getElementById('inputRenameDesc').value.trim();
+              if (!newName) {
+                showToast('清單名稱不能為空', 'error');
+                return;
+              }
+              pl.name = newName;
+              pl.description = newDesc;
+              savePlaylistsToStorage();
+              renderAll();
+              closeModal();
+              showToast('已更新播放清單名稱');
+            }
+          }
+        ]
+      });
+    });
+
+    document.getElementById('btnDeletePlaylist').addEventListener('click', () => {
+      if (playlists.length <= 1) {
+        showToast('系統至少需保留一個播放清單資料夾', 'warning');
+        return;
+      }
+      const pl = getActivePlaylist();
+      if (!pl) return;
+
+      openModal({
+        title: '確認刪除播放清單？',
+        bodyHtml: `
+          <p class="text-slate-600 leading-relaxed">
+            您確定要刪除 <span class="font-bold text-slate-900">「${escapeHtml(pl.name)}」</span> 嗎？此操作將清除此清單的離線快取，但不會影響您手機或電腦原本的音樂檔案。
+          </p>
+        `,
+        buttons: [
+          {
+            text: '取消',
+            className: 'px-4 py-2.5 rounded-xl bg-cream-100 hover:bg-cream-200 text-slate-700 text-sm font-semibold',
+            onClick: closeModal
+          },
+          {
+            text: '確認刪除',
+            className: 'px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-bold shadow-sm',
+            onClick: async () => {
+              for (const tr of pl.tracks) {
+                if (!tr.isDemo) {
+                  await offlineDB.deleteAudioBlob(tr.id);
+                  memoryBlobUrlCache.delete(tr.id);
+                }
+              }
+              if (playingPlaylistId === pl.id) {
+                stopAllAudioEngines();
+                isPlaying = false;
+                playingPlaylistId = null;
+                currentTrackIndex = -1;
+              }
+              playlists = playlists.filter(p => p.id !== pl.id);
+              activePlaylistId = playlists[0].id;
+              savePlaylistsToStorage();
+              renderAll();
+              closeModal();
+              showToast('已刪除播放清單資料夾');
+            }
+          }
+        ]
+      });
+    });
+
+    // Mobile & Offline Usage Guide Modal
+    document.getElementById('btnOpenHelp').addEventListener('click', () => {
+      openModal({
+        title: '手提電話與離線使用完整指南',
+        bodyHtml: `
+          <div class="space-y-3 text-xs sm:text-sm text-slate-600 leading-relaxed">
+            <div class="p-3.5 rounded-2xl bg-sage-50 border border-sage-200">
+              <p class="font-bold text-sage-900 mb-1"><i class="fa-solid fa-mobile-screen mr-1.5"></i>1. 如何當作手機 App 放在主畫面？</p>
+              <p><strong>iPhone (Safari)：</strong>打開本網頁後，點擊底部「分享」按鈕（方框向上箭頭）→ 選擇<strong>「加入主畫面」</strong>。<br>
+              <strong>Android (Chrome)：</strong>點擊右上角「⋮」選單 → 選擇<strong>「加到主畫面 / 安裝應用程式」</strong>。</p>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-emerald-50/80 border border-emerald-200">
+              <p class="font-bold text-emerald-900 mb-1"><i class="fa-solid fa-plane-up mr-1.5"></i>2. 離線與飛航模式播放說明</p>
+              <p>在手機上將音檔加入播放清單後，系統會將音檔<strong>永久寫入手機本機資料庫</strong>（顯示綠色「已離線儲存」標籤）。上課時即使開啟<strong>飛航模式</strong>或沒有網絡，只要直接點擊主畫面圖示或保留分頁，即可<strong>100% 離線無縫連續播放</strong>！</p>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200">
+              <p class="font-bold text-amber-900 mb-1"><i class="fa-solid fa-cloud-arrow-down mr-1.5"></i>3. 如何將電腦製作的歌曲傳到手機？</p>
+              <p>由於電腦與手機的本機資料夾各自獨立，若您在電腦製作音樂，請先透過 <strong>AirDrop、iCloud 雲碟、Google Drive 或 WhatsApp</strong> 將音檔傳至手機的「檔案 / Downloads」資料夾，再用手機開啟此 App 匯入即可永久離線保存。</p>
+            </div>
+          </div>
+        `,
+        buttons: [
+          {
+            text: '我明白了，開始使用',
+            className: 'w-full py-2.5 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-sm font-bold shadow-sm',
+            onClick: closeModal
+          }
+        ]
+      });
+    });
+
+    document.getElementById('btnResetDemo').addEventListener('click', () => {
+      openModal({
+        title: '還原預設示範清單',
+        bodyHtml: `<p class="text-slate-600">這將會重設所有資料夾並清除已儲存的離線音檔，恢復預設的三組課程示範清單，確定要繼續嗎？</p>`,
+        buttons: [
+          {
+            text: '取消',
+            className: 'px-4 py-2.5 rounded-xl bg-cream-100 hover:bg-cream-200 text-slate-700 text-sm font-semibold',
+            onClick: closeModal
+          },
+          {
+            text: '確認還原',
+            className: 'px-5 py-2.5 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-sm font-bold shadow-sm',
+            onClick: async () => {
+              stopAllAudioEngines();
+              await offlineDB.clearAll();
+              memoryBlobUrlCache.clear();
+              isPlaying = false;
+              playingPlaylistId = null;
+              currentTrackIndex = -1;
+              playlists = JSON.parse(JSON.stringify(DEFAULT_PLAYLISTS));
+              activePlaylistId = playlists[0].id;
+              savePlaylistsToStorage();
+              renderAll();
+              closeModal();
+              showToast('已還原預設課程示範清單');
+            }
+          }
+        ]
+      });
+    });
+
+    // ==========================================
+    // 9. Event Listeners Binding
+    // ==========================================
+    const dropZone = document.getElementById('dropZone');
+    const audioFileInput = document.getElementById('audioFileInput');
+
+    dropZone.addEventListener('click', () => audioFileInput.click());
+    audioFileInput.addEventListener('change', (e) => {
+      if (e.target.files?.length > 0) {
+        handleAudioFilesAdded(e.target.files);
+        e.target.value = '';
+      }
+    });
+
+    dropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropZone.classList.add('border-sage-600', 'bg-sage-100/80');
+    });
+
+    dropZone.addEventListener('dragleave', () => {
+      dropZone.classList.remove('border-sage-600', 'bg-sage-100/80');
+    });
+
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('border-sage-600', 'bg-sage-100/80');
+      if (e.dataTransfer?.files?.length > 0) {
+        handleAudioFilesAdded(e.dataTransfer.files);
+      }
+    });
+
+    document.getElementById('btnPlayPlaylistFromStart').addEventListener('click', () => {
+      const pl = getActivePlaylist();
+      if (!pl || pl.tracks.length === 0) {
+        showToast('此清單尚無歌曲，請先加入音檔', 'warning');
+        return;
+      }
+      playTrackAtIndex(pl.id, 0);
+    });
+
+    document.getElementById('btnPlayPause').addEventListener('click', togglePlayPause);
+    document.getElementById('btnNext').addEventListener('click', playNextTrack);
+    document.getElementById('btnPrev').addEventListener('click', playPrevTrack);
+
+    document.getElementById('btnLoopMode').addEventListener('click', () => {
+      if (loopMode === 'list') {
+        loopMode = 'one';
+        showToast('循環模式：單曲循環');
+      } else if (loopMode === 'one') {
+        loopMode = 'once';
+        showToast('循環模式：播完清單後自動停止');
+      } else {
+        loopMode = 'list';
+        showToast('循環模式：全清單無縫循環');
+      }
+      updatePlayerBarUI();
+    });
+
+    document.getElementById('btnShuffle').addEventListener('click', () => {
+      isShuffle = !isShuffle;
+      showToast(isShuffle ? '隨機播放：已開啟' : '隨機播放：已關閉');
+      updatePlayerBarUI();
+    });
+
+    const progressBar = document.getElementById('progressBar');
+    progressBar.addEventListener('input', () => {
+      isSeeking = true;
+      const dur = getCurrentPlaybackDuration();
+      const previewTime = (progressBar.value / 100) * dur;
+      document.getElementById('playerCurrentTime').textContent = formatTime(previewTime);
+    });
+    progressBar.addEventListener('change', () => {
+      const dur = getCurrentPlaybackDuration();
+      const targetTime = (progressBar.value / 100) * dur;
+      seekPlayback(targetTime);
+      isSeeking = false;
+    });
+
+    const volumeSlider = document.getElementById('volumeSlider');
+    const volumePercent = document.getElementById('volumePercent');
+    const iconVolume = document.getElementById('iconVolume');
+
+    function applyVolume(val) {
+      volume = val;
+      isMuted = (val === 0);
+      htmlAudio.volume = val;
+      synthEngine.setVolume(val);
+      volumePercent.textContent = `${Math.round(val * 100)}%`;
+
+      if (val === 0) {
+        iconVolume.className = 'fa-solid fa-volume-xmark text-red-400';
+      } else if (val < 0.5) {
+        iconVolume.className = 'fa-solid fa-volume-low';
+      } else {
+        iconVolume.className = 'fa-solid fa-volume-high';
+      }
+    }
+
+    volumeSlider.addEventListener('input', (e) => {
+      applyVolume(parseFloat(e.target.value));
+    });
+
+    document.getElementById('btnMute').addEventListener('click', () => {
+      if (isMuted) {
+        const restoreVal = volume > 0 ? volume : 0.85;
+        volumeSlider.value = restoreVal;
+        applyVolume(restoreVal);
+      } else {
+        htmlAudio.volume = 0;
+        synthEngine.setVolume(0);
+        isMuted = true;
+        iconVolume.className = 'fa-solid fa-volume-xmark text-red-400';
+        volumePercent.textContent = '0%';
+      }
+    });
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // ==========================================
+    // 10. Boot Application
+    // ==========================================
+    window.addEventListener('DOMContentLoaded', async () => {
+      await loadPlaylistsAndHydrateOfflineFiles();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
